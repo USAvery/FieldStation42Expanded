@@ -141,6 +141,35 @@ class CatalogIO:
 
             return result
 
+    def upsert_catalog_entries(self, station_name, catalog_entries):
+        """
+        Update catalog metadata without changing IDs used by scheduled blocks
+
+        :param station_name:    (str)  the owning station
+        :param catalog_entries: (list) entries to add or update
+        """
+        with self._get_connection() as connection:
+            cursor = connection.cursor()
+
+            for entry in catalog_entries:
+                if not isinstance(entry, CatalogEntry):
+                    continue
+
+                cursor.execute(
+                    """INSERT INTO catalog_entries
+                       (station, path, realpath, title, duration, tag, count, content_type, media_type)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       ON CONFLICT(station, tag, path) DO UPDATE SET
+                           realpath = excluded.realpath,
+                           title = excluded.title,
+                           duration = excluded.duration,
+                           updated_at = CURRENT_TIMESTAMP""",
+                    (station_name, entry.path, entry.realpath, entry.title, entry.duration,
+                     entry.tag, entry.count, entry.content_type, entry.media_type),
+                )
+
+            cursor.close()
+
     def put_catalog_entries(self, station_name: str, catalog_entries: list[CatalogEntry]):
         with self._get_connection() as connection:
             cursor = connection.cursor()

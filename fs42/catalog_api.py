@@ -22,6 +22,13 @@ class CatalogAPI:
         CatalogIO().put_catalog_entries(station_config["network_name"], entries)
 
     @staticmethod
+    def upsert_entries(station_config, entries):
+        """
+        Update catalog entries while preserving IDs referenced by schedules
+        """
+        CatalogIO().upsert_catalog_entries(station_config['network_name'], entries)
+
+    @staticmethod
     def search_entries(station_config, query: str):
         return CatalogIO().search_catalog_entries(station_config["network_name"], query)
 

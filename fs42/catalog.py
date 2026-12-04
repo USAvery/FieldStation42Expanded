@@ -102,7 +102,7 @@ class ShowCatalog:
         self.min_gap = 3
         self.skip_chapter_scan = skip_chapter_scan
         if rebuild_catalog:
-            if force:
+            if force and not self.config.get('youtube_channels'):
                 self._l.info("Rebuilding catalog with force flag - will delete existing catalog")
                 CatalogAPI.delete_catalog(self.config)
             self.build_catalog()
@@ -124,7 +124,11 @@ class ShowCatalog:
             except Exception as e:
                 print(f"Error processing tag '{tag}': {e}")
 
-        CatalogAPI.set_entries(self.config, flat_list)
+        if self.config.get('youtube_channels'):
+            # Preserve catalog IDs referenced by already scheduled YouTube blocks
+            CatalogAPI.upsert_entries(self.config, flat_list)
+        else:
+            CatalogAPI.set_entries(self.config, flat_list)
 
     def load_catalog(self):
         if self.config["network_type"] == "streaming":
@@ -145,6 +149,17 @@ class ShowCatalog:
 
         match self.config["network_type"]:
             case "standard":
+                if self.config.get('youtube_channels'):
+                    from fs42.youtube_catalog import YouTubeCatalog
+
+                    # Populate normal FS42 catalog entries from YouTube metadata
+                    entries = YouTubeCatalog(self.config).refresh()
+                    self.clip_index = {}
+                    for entry in entries:
+                        self.clip_index.setdefault(entry.tag, []).append(entry)
+                    self.tags = list(self.clip_index.keys())
+                    return
+
                 if FF_USE_FLUID_FILE_CACHE:
                     from fs42.fluid_builder import FluidBuilder
 

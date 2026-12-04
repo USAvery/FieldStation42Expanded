@@ -6,6 +6,7 @@ import tempfile
 from queue import Empty
 import time
 import datetime
+import sys
 import json
 import os
 import glob
@@ -243,6 +244,13 @@ class StationPlayer:
 
     def _create_mpv(self, prefer_dmabuf=True):
         """Create MPV using the fast Wayland path with a compatible fallback."""
+        # Make the virtual environment's yt-dlp executable available to MPV
+        executable_dir = os.path.dirname(sys.executable)
+        if os.path.isfile(os.path.join(executable_dir, 'yt-dlp')):
+            search_path = os.environ.get('PATH', '').split(os.pathsep)
+            if executable_dir not in search_path:
+                os.environ['PATH'] = executable_dir + os.pathsep + os.environ.get('PATH', '')
+
         wayland_available = os.path.exists(os.path.join(
             os.environ.get('XDG_RUNTIME_DIR', '/run/user/{}'.format(getattr(os, 'getuid', lambda: 0)())),
             os.environ.get('WAYLAND_DISPLAY', 'wayland-0')))
@@ -1007,6 +1015,7 @@ class StationPlayer:
         try:
             is_autobump = AutoBumpAgent.is_autobump_url(file_path)
             is_catalog_path = str(file_path).startswith('catalog/')
+            is_youtube = str(file_path).startswith('https://www.youtube.com/watch?v=')
 
             # Catalog entries were already resolved when the schedule/catalog
             # was built. Re-statting them here follows NAS symlinks and can add
@@ -1015,6 +1024,7 @@ class StationPlayer:
                 is_stream
                 or is_autobump
                 or is_catalog_path
+                or is_youtube
                 or os.path.exists(file_path)
             )
 
@@ -1073,6 +1083,7 @@ class StationPlayer:
                 extension = os.path.splitext(str(file_path))[1].lower()
                 is_video_playback = (
                     is_stream
+                    or is_youtube
                     or media_type == 'video'
                     or extension in {
                         '.avi',
@@ -1122,10 +1133,15 @@ class StationPlayer:
 
                 self._apply_vfx(datetime.datetime.now())
 
+                # Prefer Pi-friendly H.264 video for YouTube VOD streams
+                if is_youtube:
+                    self.mpv.command('set_property', 'options/ytdl-format',
+                                     'bestvideo[height<=720][vcodec^=avc1]+bestaudio/best[height<=720]')
+
                 # self.mpv.vf = "lavfi=[]"
                 self._l.info(f"playing {file_path}")
 
-                if not is_stream and offset_seconds is not None and offset_seconds > 0:
+                if (not is_stream or is_youtube) and offset_seconds is not None and offset_seconds > 0:
                     self.mpv.command(
                         "loadfile",
                         file_path,
@@ -1158,6 +1174,9 @@ class StationPlayer:
                             5,
                         ),
                     )
+                if is_youtube:
+                    timeout_seconds = max(timeout_seconds, 30)
+
                 start_time = time.monotonic()
 
                 while True:
@@ -1690,6 +1709,8 @@ class StationPlayer:
 
                 if hasattr(entry, "is_stream"):
                     is_stream = entry.is_stream
+                is_youtube = str(entry.path).startswith('https://www.youtube.com/watch?v=')
+                is_external = is_stream or is_youtube
 
                 title = play_point.block_title
                 content_type = getattr(entry, 'content_type', 'feature')  # Get content_type from entry, default to 'feature'
@@ -1703,7 +1724,7 @@ class StationPlayer:
                 last_osd_refresh = 0.0
                 next_stream_retry = time.monotonic() + 10.0
                 if not worked:
-                    if is_stream:
+                    if is_external:
                         self._l.warning(f"Stream unavailable, activating fallback: {entry.path}")
                         stream_is_down = True
                         last_osd_refresh = time.time()
@@ -1753,15 +1774,22 @@ class StationPlayer:
                                                             content_type=content_type, media_type=media_type)
                                 else:
                                     elapsed = (entry.duration - initial_skip) - time_remaining
-                                    worked = self._retry_playback_with_fallback(
-                                        entry.path, entry.duration, total_skip + max(0.0, elapsed),
-                                        False, title, content_type, media_type)
+                                    retry_offset = total_skip + max(0.0, elapsed)
+                                    if is_youtube:
+                                        worked = self.play_file(entry.path, file_duration=entry.duration,
+                                                                offset_seconds=retry_offset, is_stream=False,
+                                                                title=title, content_type=content_type,
+                                                                media_type=media_type)
+                                    else:
+                                        worked = self._retry_playback_with_fallback(
+                                            entry.path, entry.duration, retry_offset,
+                                            False, title, content_type, media_type)
                                 if self._pending_response:
                                     response = self._pending_response
                                     self._pending_response = None
                                     return response
                                 if not worked:
-                                    if not is_stream:
+                                    if not is_external:
                                         return PlayerOutcome(PlayerState.FAILED)
                                     stream_is_down = True
                                     next_stream_retry = time.monotonic() + 10.0
@@ -1831,12 +1859,15 @@ class StationPlayer:
                                     pass
                                 last_osd_refresh = _now
 
-                        # Retry unavailable live sources while continuing to service input.
-                        if (is_stream and stream_is_down and time_remaining > 3.0
+                        # Retry unavailable remote sources without losing their scheduled position
+                        if (is_external and stream_is_down and time_remaining > 3.0
                                 and time.monotonic() >= next_stream_retry):
                             next_stream_retry = time.monotonic() + 10.0
-                            worked = self.play_file(entry.path, file_duration=entry.duration, offset_seconds=0,
-                                                    is_stream=True, title=title, content_type=content_type,
+                            elapsed = (entry.duration - initial_skip) - time_remaining
+                            retry_offset = 0 if is_stream else total_skip + max(0.0, elapsed)
+                            worked = self.play_file(entry.path, file_duration=entry.duration,
+                                                    offset_seconds=retry_offset, is_stream=is_stream,
+                                                    title=title, content_type=content_type,
                                                     media_type=media_type)
                             if self._pending_response:
                                 response = self._pending_response

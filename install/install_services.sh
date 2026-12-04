@@ -99,6 +99,14 @@ if [[ ! "$enable_epg" =~ ^[Nn]$ ]]; then
     SERVICES_TO_ENABLE+=("fs42-epg-update.timer")
 fi
 
+# YouTube Catalog and Schedule Updater
+echo ""
+echo -e "${BLUE}YouTube Updater${NC} - Refresh video catalogs and maintain seven days of programming"
+read -p "Enable fs42-youtube-update.timer? (Y/n): " enable_youtube
+if [[ ! "$enable_youtube" =~ ^[Nn]$ ]]; then
+    SERVICES_TO_ENABLE+=("fs42-youtube-update.timer")
+fi
+
 # Enable selected services
 if [ ${#SERVICES_TO_ENABLE[@]} -eq 0 ]; then
     echo ""
@@ -133,5 +141,6 @@ echo -e "  ${CYAN}systemctl --user status fs42*${NC}        - Check status of en
 echo -e "  ${CYAN}systemctl --user stop <service>${NC}      - Stop a specific service"
 echo -e "  ${CYAN}systemctl --user restart <service>${NC}   - Restart a specific service"
 echo -e "  ${CYAN}systemctl --user start fs42-epg-update.service${NC} - Refresh streaming guide data now"
+echo -e "  ${CYAN}systemctl --user start fs42-youtube-update.service${NC} - Refresh YouTube programming now"
 echo -e "  ${CYAN}journalctl --user -u <service> -f${NC}    - View logs for a service"
 echo ""
