@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh FieldStation42 YouTube station catalogs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory={REPO_DIR}
+ExecStart={REPO_DIR}/env/bin/python -m fs42.tools.catalog.youtube_catalog
+TimeoutStartSec=900
