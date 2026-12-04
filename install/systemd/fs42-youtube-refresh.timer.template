@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh FieldStation42 YouTube catalogs each day
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=fs42-youtube-refresh.service
+
+[Install]
+WantedBy=timers.target
