@@ -205,6 +205,10 @@ class ShowCatalog(object):
 
         match self.config['network_type']:
             case 'standard':
+                if self.config.get('youtube_channels'):
+                    from fs42.tools.catalog.youtube_catalog import YouTubeCatalog
+                    YouTubeCatalog(self.config).refresh()
+                    return self.load_catalog()
                 if FF_USE_FLUID_FILE_CACHE:
                     from fs42.tools.media.fluid_builder import FluidBuilder
 
