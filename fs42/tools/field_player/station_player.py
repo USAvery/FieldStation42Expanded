@@ -990,6 +990,18 @@ class StationPlayer(object):
         """
         try:
             is_youtube = is_stream and str(file_path).startswith('https://www.youtube.com/watch?v=')
+            if is_youtube:
+                # Use the same MPV extractor and Pi-compatible video format as On Demand
+                from fs42.tools.on_demand._constants import YOUTUBE_FORMAT
+                executable = os.path.join(sysconfig.get_path('scripts'), 'yt-dlp')
+                executable = executable if os.path.isfile(executable) else shutil.which('yt-dlp')
+                if not executable:
+                    self._l.error('YouTube playback requires yt-dlp')
+                    return False
+                self.mpv.command('change-list', 'script-opts', 'append', 'ytdl_hook-ytdl_path=' + executable)
+                self.mpv.command('set_property', 'options/ytdl-raw-options', {'js-runtimes': 'node'})
+                self.mpv.ytdl_format = YOUTUBE_FORMAT
+                self.mpv.video_sync = 'audio'
             is_autobump = autobump_agent.is_autobump_url(file_path)
             is_catalog_path = str(file_path).startswith('catalog/')
 
