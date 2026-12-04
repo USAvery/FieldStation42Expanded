@@ -1,0 +1,6 @@
+{
+    "schedule_agent": {
+        "amount_to_add": "week",
+        "trigger_add_at": "day"
+    }
+}
