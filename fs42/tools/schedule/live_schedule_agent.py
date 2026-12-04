@@ -29,6 +29,9 @@ def _worker_build_schedules(lock, stations_to_build, amount_to_add):
         name = station_conf['network_name']
         try:
             _l.info('Building {0} of schedule for {1}'.format(amount_to_add, name))
+            if station_conf.get('youtube_channels'):
+                from fs42.tools.catalog.youtube_catalog import YouTubeCatalog
+                YouTubeCatalog(station_conf).refresh()
             with lock:
                 schedule = LiquidSchedule(station_conf)
                 schedule.add_amount(amount_to_add)
