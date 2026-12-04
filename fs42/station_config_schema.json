@@ -436,6 +436,51 @@
           "type": "boolean",
           "description": "Require the global parental controls PIN before playing this station"
         },
+        "youtube_channels": {
+          "type": "array",
+          "description": "YouTube upload feeds used to populate a standard scheduled station",
+          "items": {
+            "type": "object",
+            "required": ["tag", "url"],
+            "properties": {
+              "tag": {
+                "type": "string",
+                "description": "FS42 catalog tag for this creator"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "YouTube channel URL"
+              }
+            }
+          }
+        },
+        "youtube_min_duration": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minimum video duration in seconds"
+        },
+        "youtube_max_videos": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Maximum recent uploads to inspect per channel"
+        },
+        "youtube_duration_probes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum additional video duration lookups per channel"
+        },
+        "youtube_exclude_titles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Case-insensitive title fragments to exclude"
+        },
+        "youtube_cookies_file": {
+          "type": "string",
+          "description": "Optional local Netscape-format cookies file for yt-dlp"
+        },
         "streams": {
           "type": "array",
           "description": "Stream configurations for streaming networks",

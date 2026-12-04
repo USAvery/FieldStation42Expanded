@@ -231,6 +231,8 @@ class StationIO:
 
         # Check that referenced files exist
         for to_check in StationIO.FILE_CHECKS:
+            if to_check == 'content_dir' and station_conf.get('youtube_channels'):
+                continue
             if to_check in station_conf:
                 if not os.path.exists(station_conf[to_check]):
                     self._l.error("*" * 60)
@@ -394,6 +396,8 @@ class StationIO:
 
         # Warn about missing files (don't fail, just warn)
         for to_check in StationIO.FILE_CHECKS:
+            if to_check == 'content_dir' and station_conf.get('youtube_channels'):
+                continue
             if to_check in station_conf:
                 if not os.path.exists(station_conf[to_check]):
                     warning = f"File not found: {station_conf[to_check]} (referenced in '{to_check}')"

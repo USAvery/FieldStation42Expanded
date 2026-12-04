@@ -1,0 +1,171 @@
+{
+    "station_conf": {
+        "network_name": "Speedrun History",
+        "network_long_name": "Speedrun History",
+        "channel_number": 50,
+        "network_type": "standard",
+        "schedule_increment": 0,
+        "break_strategy": "end",
+        "commercial_free": true,
+        "content_dir": "catalog/youtube_speedrun_history",
+        "fallback_tag": "summoning_salt",
+        "youtube_min_duration": 600,
+        "youtube_max_videos": 200,
+        "youtube_duration_probes": 20,
+        "youtube_exclude_titles": [
+            "#shorts",
+            "livestream",
+            "live stream"
+        ],
+        "youtube_channels": [
+            {
+                "tag": "summoning_salt",
+                "url": "https://www.youtube.com/@SummoningSalt"
+            },
+            {
+                "tag": "abyssoft",
+                "url": "https://www.youtube.com/@Abyssoft"
+            },
+            {
+                "tag": "lowest_percent",
+                "url": "https://www.youtube.com/channel/UCxQrToVDBwHKuyIr47X04yA"
+            },
+            {
+                "tag": "one_short_eye",
+                "url": "https://www.youtube.com/channel/UC2P1bJ-udK3UhVX2QvnkS9g"
+            },
+            {
+                "tag": "bismuth",
+                "url": "https://www.youtube.com/channel/UCQ9STd0zeHrrQGJQEuvhuTw"
+            }
+        ],
+        "day_templates": {
+            "all_day": {
+                "0": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "1": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "2": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "3": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "4": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "5": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "6": {
+                    "tags": [
+                        "summoning_salt",
+                        "summoning_salt",
+                        "summoning_salt",
+                        "summoning_salt",
+                        "summoning_salt",
+                        "summoning_salt",
+                        "abyssoft",
+                        "abyssoft",
+                        "abyssoft",
+                        "abyssoft",
+                        "lowest_percent",
+                        "lowest_percent",
+                        "lowest_percent",
+                        "lowest_percent",
+                        "one_short_eye",
+                        "one_short_eye",
+                        "one_short_eye",
+                        "bismuth",
+                        "bismuth",
+                        "bismuth"
+                    ],
+                    "random_tags": true
+                },
+                "7": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "8": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "9": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "10": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "11": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "12": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "13": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "14": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "15": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "16": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "17": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "18": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "19": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "20": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "21": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "22": {
+                    "continued": true,
+                    "random_tags": true
+                },
+                "23": {
+                    "continued": true,
+                    "random_tags": true
+                }
+            }
+        },
+        "monday": "all_day",
+        "tuesday": "all_day",
+        "wednesday": "all_day",
+        "thursday": "all_day",
+        "friday": "all_day",
+        "saturday": "all_day",
+        "sunday": "all_day"
+    }
+}

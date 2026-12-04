@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh FieldStation42 YouTube Broadcast Schedules
+
+[Timer]
+OnBootSec=3min
+OnCalendar=*-*-* 02:00:00
+RandomizedDelaySec=5min
+Persistent=true
+Unit=fs42-youtube-update.service
+
+[Install]
+WantedBy=timers.target
