@@ -155,6 +155,12 @@ class LiquidBlock(object):
 
         :param catalog: (ShowCatalog) station catalog supplying commercials and bumpers
         """
+        # Keep remote YouTube videos intact and use the existing timed playback plan
+        if self.content.path.startswith('https://www.youtube.com/watch?v='):
+            self.plan = [BlockPlanEntry(self.content.path, 0, self.content.duration, is_stream=True,
+                                        content_type=self.content.content_type, media_type=self.content.media_type)]
+            return
+
         # first, collect any reels (commercials and bumps) we might need to buffer to the requested duration
         diff = self.playback_duration() - self.content_duration()
 
