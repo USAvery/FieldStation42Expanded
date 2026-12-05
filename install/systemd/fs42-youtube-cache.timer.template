@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep upcoming FieldStation42 YouTube streams ready for playback
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+AccuracySec=30s
+Unit=fs42-youtube-cache.service
+
+[Install]
+WantedBy=timers.target
