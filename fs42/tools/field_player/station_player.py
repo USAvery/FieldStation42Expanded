@@ -990,17 +990,30 @@ class StationPlayer(object):
         """
         try:
             is_youtube = is_stream and str(file_path).startswith('https://www.youtube.com/watch?v=')
+            cached_youtube = None
+            youtube_cache = None
             if is_youtube:
-                # Use the same MPV extractor and Pi-compatible video format as On Demand
-                from fs42.tools.on_demand._constants import YOUTUBE_FORMAT
-                executable = os.path.join(sysconfig.get_path('scripts'), 'yt-dlp')
-                executable = executable if os.path.isfile(executable) else shutil.which('yt-dlp')
-                if not executable:
-                    self._l.error('YouTube playback requires yt-dlp')
-                    return False
-                self.mpv.command('change-list', 'script-opts', 'append', 'ytdl_hook-ytdl_path=' + executable)
-                self.mpv.command('set_property', 'options/ytdl-raw-options', {'js-runtimes': 'node'})
-                self.mpv.ytdl_format = YOUTUBE_FORMAT
+                from fs42.tools.schedule.youtube_cache import YouTubeStreamCache
+                youtube_cache = YouTubeStreamCache()
+                remaining = max(0, (file_duration or 0) - (offset_seconds or 0))
+                try:
+                    cached_youtube = youtube_cache.get(file_path, required_seconds=remaining + 300)
+                except Exception as error:
+                    self._l.warning('YouTube stream cache unavailable: {}'.format(error))
+
+                if cached_youtube:
+                    self._l.info('Using pre-resolved YouTube streams for {}'.format(file_path))
+                else:
+                    # Retain the existing yt-dlp hook for uncached or expired videos
+                    from fs42.tools.on_demand._constants import YOUTUBE_FORMAT
+                    executable = os.path.join(sysconfig.get_path('scripts'), 'yt-dlp')
+                    executable = executable if os.path.isfile(executable) else shutil.which('yt-dlp')
+                    if not executable:
+                        self._l.error('YouTube playback requires yt-dlp')
+                        return False
+                    self.mpv.command('change-list', 'script-opts', 'append', 'ytdl_hook-ytdl_path=' + executable)
+                    self.mpv.command('set_property', 'options/ytdl-raw-options', {'js-runtimes': 'node'})
+                    self.mpv.ytdl_format = YOUTUBE_FORMAT
                 self.mpv.video_sync = 'audio'
             is_autobump = autobump_agent.is_autobump_url(file_path)
             is_catalog_path = str(file_path).startswith('catalog/')
@@ -1109,7 +1122,8 @@ class StationPlayer(object):
 
                 self.mpv.command('set_property', 'options/demuxer-readahead-secs', 45 if is_youtube else (10 if is_stream else 0))
                 self.mpv.command('set_property', 'options/demuxer-max-bytes', (64 if is_youtube else 32) * 1024 * 1024)
-                self.mpv.command('set_property', 'options/cache-pause-wait', 5 if is_youtube else (3 if is_stream else 1))
+                self.mpv.command('set_property', 'options/cache-pause-wait',
+                                 2 if cached_youtube else (5 if is_youtube else (3 if is_stream else 1)))
                 self.mpv.command('set_property', 'options/cache-pause-initial', bool(is_stream))
 
                 if 'panscan' in self.station_config:
@@ -1127,7 +1141,15 @@ class StationPlayer(object):
                 # self.mpv.vf = "lavfi=[]"
                 self._l.info('playing {0}'.format(file_path))
 
-                if (not is_stream or is_youtube) and offset_seconds is not None and offset_seconds > 0:
+                if cached_youtube:
+                    # Load both signed streams without invoking yt-dlp in the playback process.
+                    options = ['ytdl=no']
+                    if offset_seconds is not None and offset_seconds > 0:
+                        options.append('start={}'.format(offset_seconds))
+                    if cached_youtube['audio_url']:
+                        options.append('audio-file={}'.format(cached_youtube['audio_url']))
+                    self.mpv.command('loadfile', cached_youtube['video_url'], 'replace', ','.join(options))
+                elif (not is_stream or is_youtube) and offset_seconds is not None and offset_seconds > 0:
                     self.mpv.command(
                         'loadfile',
                         file_path,
@@ -1162,8 +1184,8 @@ class StationPlayer(object):
                     )
                 if is_youtube:
                     # Allow YouTube format extraction before MPV reports file-loaded.
-                    timeout_seconds = max(timeout_seconds, 45)
-                    buffered_start_timeout = max(buffered_start_timeout, 45)
+                    timeout_seconds = max(timeout_seconds, 12 if cached_youtube else 45)
+                    buffered_start_timeout = max(buffered_start_timeout, 12 if cached_youtube else 45)
                 start_time = time.monotonic()
 
                 while True:
@@ -1187,6 +1209,11 @@ class StationPlayer(object):
                                     content_type,
                                     media_type,
                                 )
+                            if cached_youtube and youtube_cache is not None:
+                                self._l.warning('Cached YouTube playback timed out, retrying yt-dlp')
+                                youtube_cache.invalidate(file_path)
+                                return self.play_file(file_path, file_duration, offset_seconds, is_stream,
+                                                      title, content_type, media_type)
                             return False
                         response = self.input_check_fn()
                         if (
