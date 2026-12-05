@@ -1,0 +1,13 @@
+[Unit]
+Description=Pre-resolve upcoming FieldStation42 YouTube playback URLs
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory={REPO_DIR}
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart={REPO_DIR}/env/bin/python -m fs42.tools.schedule.youtube_cache
+Nice=15
+CPUWeight=10
+TimeoutStartSec=180
