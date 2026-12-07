@@ -70,6 +70,7 @@ def from_db_row(row):
         media_type = 'video'  # Default for backward compatibility
 
     entry = CatalogEntry(path, duration, tag, None, count, content_type, media_type)
+    entry.title = title
     entry.realpath = realpath
     entry.count = count
     entry.dbid = dbid
