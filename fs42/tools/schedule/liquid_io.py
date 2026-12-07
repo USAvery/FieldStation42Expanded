@@ -65,7 +65,12 @@ def _build_block_from_row(row, content_cache=None):
     main_normal = StationManager().server_conf.get('normalize_titles', True)
     the_title = _title
 
-    if main_normal:
+    # Preserve the real video title for YouTube programs, including already-saved schedules
+    is_youtube = (isinstance(content_obj, CatalogEntry)
+                  and content_obj.path.startswith('https://www.youtube.com/watch?v='))
+    if is_youtube:
+        the_title = content_obj.title
+    elif main_normal:
         custom_patterns = StationManager().server_conf.get('title_patterns', [])
         the_title = title_parser.parse_title(the_title, custom_patterns)
 
