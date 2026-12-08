@@ -205,7 +205,7 @@ class ShowCatalog(object):
 
         match self.config['network_type']:
             case 'standard':
-                if self.config.get('youtube_channels'):
+                if self.config.get('youtube_channels') or self.config.get('youtube_playlists'):
                     from fs42.tools.catalog.youtube_catalog import YouTubeCatalog
                     YouTubeCatalog(self.config).refresh()
                     return self.load_catalog()
