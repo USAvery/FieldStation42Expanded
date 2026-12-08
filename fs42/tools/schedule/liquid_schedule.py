@@ -228,10 +228,17 @@ class LiquidSchedule(object):
         candidate = None
         new_block = None
         next_mark = None
-        # see if this is a series with a sequence defined
-        if 'sequence' in slot_config:
-            seq_name = slot_config['sequence']
+        # Use the existing sequence engine for playlists configured to play in order
+        seq_name = slot_config.get('sequence')
+        if not seq_name:
+            for source in self.conf.get('youtube_playlists', []):
+                if source.get('play_in_order') and source['tag'] == tag_str:
+                    from fs42.tools.catalog.youtube_catalog import ORDERED_PLAYLIST_SEQUENCE
+                    seq_name = ORDERED_PLAYLIST_SEQUENCE
+                    break
 
+        # see if this is a series with a sequence defined
+        if seq_name:
             if slot_config.get('sequence_strategy') == 'random_show' and tag_index is not None:
                 seq_ids = slot_config.get('sequence_id_array', [])
 
