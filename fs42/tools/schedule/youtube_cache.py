@@ -198,7 +198,7 @@ class YouTubeCacheAgent(object):
         queued = set()
 
         for station in StationManager().stations:
-            if not station.get('youtube_channels'):
+            if not station.get('youtube_channels') and not station.get('youtube_playlists'):
                 continue
 
             blocks = LiquidIO().query_liquid_blocks(station['network_name'], now, end)
