@@ -45,7 +45,7 @@ class NamedSequence(object):
         :param start_perc:    (float) fractional starting boundary; negative selects a random initial episode
         :param end_perc:      (float) fractional exclusive ending boundary
         :param current_index: (int) saved episode position
-        :param file_list:     (list) episode paths to sort and store
+        :param file_list:     (list) episode paths to store in source or filename order
         :param initialized:   (bool) whether to preserve the saved position instead of choosing an initial one
         """
         self._l = logging.getLogger('{}'.format(self.__class__.__name__))
@@ -71,7 +71,7 @@ class NamedSequence(object):
 
     def populate(self, file_list):
         """
-        Sort episode paths and derive the playable range and initial position
+        Preserve ordered YouTube playlists or sort local episodes, then derive the playable range
 
         :param file_list: (list) episode paths replacing the current collection
         """
