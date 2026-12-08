@@ -22,6 +22,7 @@ _logger = logger.setup('fs42.tools.catalog.youtube_catalog')
 
 
 DEFAULT_VIDEO_LIMIT = 150
+DEFAULT_PLAYLIST_VIDEO_LIMIT = 500
 DEFAULT_MIN_DURATION = 600
 DEFAULT_SCHEDULE_DAYS = 7
 EXCLUDED_TITLE_PATTERN = re.compile(r'\b(?:vod|livestream|full stream|stream archive)\b', re.I)
@@ -33,7 +34,7 @@ class YouTubeCatalogError(Exception):
 
 class YouTubeCatalog(object):
     """
-    Import eligible uploads from configured creators without replacing existing catalog IDs
+    Import eligible videos from YouTube channels and playlists without replacing existing catalog IDs
     """
 
     def __init__(self, config, dry=False):
@@ -51,25 +52,47 @@ class YouTubeCatalog(object):
         """
         Check that the station has usable YouTube source definitions
         """
-        sources = self._config.get('youtube_channels')
-        if not isinstance(sources, list) or not sources:
-            raise YouTubeCatalogError('The station must define youtube_channels')
+        channels = self._config.get('youtube_channels', [])
+        playlists = self._config.get('youtube_playlists', [])
 
-        for source in sources:
-            if not isinstance(source, dict) or not source.get('url') or not source.get('tag'):
-                raise YouTubeCatalogError('Each YouTube source requires a url and a tag')
+        if not isinstance(channels, list) or not isinstance(playlists, list):
+            raise YouTubeCatalogError('YouTube channels and playlists must be lists')
+        if not channels and not playlists:
+            raise YouTubeCatalogError('The station must define youtube_channels or youtube_playlists')
 
-    def _get_entries(self, source, existing_paths, seen):
+        for source_type, sources in (('channel', channels), ('playlist', playlists)):
+            for source in sources:
+                if (not isinstance(source, dict)
+                        or not isinstance(source.get('url'), str) or not source['url'].strip()
+                        or not isinstance(source.get('tag'), str) or not source['tag'].strip()):
+                    msg = 'Each YouTube {} requires a url and a tag'.format(source_type)
+                    raise YouTubeCatalogError(msg)
+
+    def _get_sources(self):
         """
-        Collect new eligible videos from one creator
+        Yield configured channels before playlists to preserve existing catalog tags
+        """
+        for source in self._config.get('youtube_channels', []):
+            yield 'channel', source
+        for source in self._config.get('youtube_playlists', []):
+            yield 'playlist', source
 
-        :param source:         (dict) YouTube channel URL and scheduling tag
+    def _get_entries(self, source, existing_paths, seen, source_type='channel'):
+        """
+        Collect new eligible videos from a channel or playlist
+
+        :param source:         (dict) YouTube URL and scheduling tag
         :param existing_paths: (set) already-cataloged watch URLs
         :param seen:           (set) watch URLs selected during this refresh
+        :param source_type:    (str) whether the source is a channel or playlist
         :return:               (list) new CatalogEntry instances
         """
-        url = YouTubeLibrary.channel_url(source['url']) + '/videos'
-        limit = int(self._config.get('youtube_video_limit', DEFAULT_VIDEO_LIMIT))
+        if source_type == 'playlist':
+            url = YouTubeLibrary.playlist_url(source['url'])
+            limit = int(self._config.get('youtube_playlist_video_limit', DEFAULT_PLAYLIST_VIDEO_LIMIT))
+        else:
+            url = YouTubeLibrary.channel_url(source['url']) + '/videos'
+            limit = int(self._config.get('youtube_video_limit', DEFAULT_VIDEO_LIMIT))
         minimum = int(self._config.get('youtube_min_duration', DEFAULT_MIN_DURATION))
         info = YouTubeLibrary._extract(url, limit=limit) or {}
         entries = []
@@ -117,15 +140,16 @@ class YouTubeCatalog(object):
         entries = []
         successful_sources = 0
 
-        for source in self._config['youtube_channels']:
+        for source_type, source in self._get_sources():
             try:
-                new_entries = self._get_entries(source, existing_paths, seen)
+                new_entries = self._get_entries(source, existing_paths, seen, source_type=source_type)
                 entries.extend(new_entries)
                 successful_sources += 1
-                _logger.info('YouTube source {0}: found {1} new videos'.format(
-                    source['url'], len(new_entries)))
+                _logger.info('YouTube {0} {1}: found {2} new videos'.format(
+                    source_type, source['url'], len(new_entries)))
             except Exception as err:
-                _logger.warning('Could not refresh YouTube source {0}: {1}'.format(source['url'], err))
+                _logger.warning('Could not refresh YouTube {0} {1}: {2}'.format(
+                    source_type, source['url'], err))
 
         if not successful_sources and not existing_paths:
             msg = 'No YouTube sources could be loaded for {}'.format(station)
@@ -188,7 +212,7 @@ def main(argv=None):
 
     errors = []
     for station in StationManager().stations:
-        if not station.get('youtube_channels'):
+        if not station.get('youtube_channels') and not station.get('youtube_playlists'):
             continue
         try:
             YouTubeCatalog(station, dry=args.dry).run(days=args.days)
