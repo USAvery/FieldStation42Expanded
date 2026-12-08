@@ -81,7 +81,7 @@ class NamedSequence(object):
             self.episodes.append(entry)
 
         # Use the playlist's own item order for scheduled YouTube playlist sequences
-        if self.sequence_name != 'youtube_playlist':
+        if not self.sequence_name.startswith('youtube_playlist:'):
             self.episodes = sorted(self.episodes, key=lambda entry: entry.fpath)
 
         # Clamp to the episode count - end_perc > 1 (misconfiguration) must not
