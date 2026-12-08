@@ -9,7 +9,9 @@
         "commercial_free": true,
         "content_dir": "catalog/speedrun_history",
         "youtube_video_limit": 150,
+        "youtube_playlist_video_limit": 500,
         "youtube_min_duration": 600,
+        "youtube_playlists": [],
         "youtube_channels": [
             {
                 "url": "https://www.youtube.com/@SummoningSalt",
