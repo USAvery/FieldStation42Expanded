@@ -144,3 +144,40 @@ def test_cache_rejects_links_without_expiry(tmp_path, monkeypatch):
     monkeypatch.setattr(yt_dlp, 'YoutubeDL', FakeExtractor)
     with pytest.raises(ValueError, match='expiry'):
         cache._extract(WATCH_URL)
+
+
+def test_cache_agent_includes_playlist_only_stations(monkeypatch):
+    """
+    Pre-resolve playlist-only programming using the existing cache agent
+    """
+    now = datetime.datetime.now()
+    watch_url = 'https://www.youtube.com/watch?v=bbbbbbbbbbb'
+    station = {
+        'network_name': 'Playlist TV',
+        'youtube_playlists': [{'url': 'https://www.youtube.com/playlist?list=PLMxPYcr2zEkWInMyvvxmN22gjrRR0x__u',
+                               'tag': 'curated'}]
+    }
+    block = SimpleNamespace(
+        content=SimpleNamespace(path=watch_url),
+        start_time=now,
+        end_time=now + datetime.timedelta(minutes=30),
+        title='Playlist documentary'
+    )
+    refreshed = []
+
+    class FakeSchedule(object):
+        def query_liquid_blocks(self, name, start, end):
+            assert name == 'Playlist TV'
+            return [block]
+
+    class FakeCache(object):
+        def refresh(self, path, required_seconds=0):
+            refreshed.append(path)
+
+    monkeypatch.setattr(youtube_cache, 'StationManager',
+                        lambda: SimpleNamespace(stations=[station]))
+    monkeypatch.setattr(youtube_cache, 'LiquidIO', lambda: FakeSchedule())
+
+    youtube_cache.YouTubeCacheAgent(FakeCache()).run()
+
+    assert refreshed == [watch_url]
