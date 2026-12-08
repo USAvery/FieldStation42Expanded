@@ -233,8 +233,8 @@ class LiquidSchedule(object):
         if not seq_name:
             for source in self.conf.get('youtube_playlists', []):
                 if source.get('play_in_order') and source['tag'] == tag_str:
-                    from fs42.tools.catalog.youtube_catalog import ORDERED_PLAYLIST_SEQUENCE
-                    seq_name = ORDERED_PLAYLIST_SEQUENCE
+                    from fs42.tools.catalog.youtube_catalog import get_ordered_sequence_name
+                    seq_name = get_ordered_sequence_name(tag_str)
                     break
 
         # see if this is a series with a sequence defined
