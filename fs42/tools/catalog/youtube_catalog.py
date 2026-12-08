@@ -23,7 +23,7 @@ _logger = logger.setup('fs42.tools.catalog.youtube_catalog')
 
 DEFAULT_VIDEO_LIMIT = 150
 DEFAULT_PLAYLIST_VIDEO_LIMIT = 500
-ORDERED_PLAYLIST_SEQUENCE = 'youtube_playlist'
+ORDERED_PLAYLIST_SEQUENCE = 'youtube_playlist:'
 DEFAULT_MIN_DURATION = 600
 DEFAULT_SCHEDULE_DAYS = 7
 EXCLUDED_TITLE_PATTERN = re.compile(r'\b(?:vod|livestream|full stream|stream archive)\b', re.I)
@@ -31,6 +31,13 @@ EXCLUDED_TITLE_PATTERN = re.compile(r'\b(?:vod|livestream|full stream|stream arc
 
 class YouTubeCatalogError(Exception):
     pass
+
+
+def get_ordered_sequence_name(tag):
+    """
+    Give each ordered playlist its own sequence name, even when tags are nested
+    """
+    return '{}{}'.format(ORDERED_PLAYLIST_SEQUENCE, tag)
 
 
 class YouTubeCatalog(object):
@@ -165,13 +172,14 @@ class YouTubeCatalog(object):
 
         station = self._config['network_name']
         tag = source['tag']
+        seq_name = get_ordered_sequence_name(tag)
         paths = [path for path in ordered_paths if path in catalog_paths]
         sequences = SequenceIO()
-        existing = sequences.get_sequence(station, ORDERED_PLAYLIST_SEQUENCE, tag)
+        existing = sequences.get_sequence(station, seq_name, tag)
 
         if not paths:
             if existing:
-                sequences.delete_sequence(station, ORDERED_PLAYLIST_SEQUENCE, tag)
+                sequences.delete_sequence(station, seq_name, tag)
             _logger.warning('Ordered YouTube playlist {0} contains no eligible catalog entries'.format(tag))
             return
 
@@ -191,7 +199,7 @@ class YouTubeCatalog(object):
             else:
                 next_index = min(existing.current_index, len(paths))
 
-        sequence = NamedSequence(station, ORDERED_PLAYLIST_SEQUENCE, tag, 0, 1, next_index,
+        sequence = NamedSequence(station, seq_name, tag, 0, 1, next_index,
                                  paths, initialized=bool(existing))
         sequences.put_sequence(station, sequence)
         _logger.info('Updated ordered YouTube playlist {0}: {1} videos, next index {2}'.format(
