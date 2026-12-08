@@ -64,6 +64,35 @@
                     "type": "integer",
                     "description": "Duration of commercial breaks in seconds"
                 },
+                "youtube_channels": {
+                    "type": "array",
+                    "description": "YouTube creator sources for scheduled stations. Entries receive the supplied scheduling tag.",
+                    "items": {
+                        "$ref": "#/$defs/youtubeSource"
+                    }
+                },
+                "youtube_playlists": {
+                    "type": "array",
+                    "description": "YouTube playlists mixed with channel uploads using the existing scheduling tags.",
+                    "items": {
+                        "$ref": "#/$defs/youtubeSource"
+                    }
+                },
+                "youtube_video_limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Maximum recent uploads inspected per YouTube channel (default 150)"
+                },
+                "youtube_playlist_video_limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Maximum playlist items inspected per source (default 500)"
+                },
+                "youtube_min_duration": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Minimum YouTube video duration in seconds (default 600)"
+                },
                 "content_dir": {
                     "type": "string",
                     "description": "Directory containing content files"
@@ -510,6 +539,23 @@
         }
     },
     "$defs": {
+        "youtubeSource": {
+            "type": "object",
+            "required": ["url", "tag"],
+            "properties": {
+                "url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "YouTube channel or playlist URL"
+                },
+                "tag": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Tag used by the existing hourly schedule rules"
+                }
+            },
+            "additionalProperties": false
+        },
         "metaHint": {
             "type": "object",
             "description": "Availability rule applied to one or more tags. Content under the given tags is only eligible when the specified conditions are met.",
