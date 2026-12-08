@@ -56,12 +56,12 @@ def test_ordered_sequence_preserves_playlist_order(saved_sequences):
     Preserve YouTube playlist ordering while leaving normal episode sorting intact
     """
     paths = [get_url('bbbbbbbbbbb'), get_url('aaaaaaaaaaa'), get_url('ccccccccccc')]
-    ordered = NamedSequence('Sequence Test', youtube_catalog.ORDERED_PLAYLIST_SEQUENCE,
+    ordered = NamedSequence('Sequence Test', youtube_catalog.get_ordered_sequence_name(ORDER_TAG),
                             ORDER_TAG, 0, 1, 0, paths)
     regular = NamedSequence('Sequence Test', 'regular', 'episodes', 0, 1, 0, paths)
 
     saved_sequences.put_sequence('Sequence Test', ordered)
-    restored = saved_sequences.get_sequence('Sequence Test', youtube_catalog.ORDERED_PLAYLIST_SEQUENCE,
+    restored = saved_sequences.get_sequence('Sequence Test', youtube_catalog.get_ordered_sequence_name(ORDER_TAG),
                                              ORDER_TAG)
 
     assert [entry.fpath for entry in restored.episodes] == paths
@@ -78,15 +78,15 @@ def test_playback_position_survives_refresh_and_reordering(saved_sequences):
     paths = [get_url('bbbbbbbbbbb'), get_url('aaaaaaaaaaa'), get_url('ccccccccccc')]
     catalog._sync_ordered_playlist(source, paths, set(paths))
 
-    first = sequence_api.get_next_in_sequence(config, youtube_catalog.ORDERED_PLAYLIST_SEQUENCE, ORDER_TAG)
+    first = sequence_api.get_next_in_sequence(config, youtube_catalog.get_ordered_sequence_name(ORDER_TAG), ORDER_TAG)
     assert first.fpath == paths[0]
 
     # The second entry is the next item; after moving it to the end, it remains next.
     reordered = [paths[2], paths[0], paths[1]]
     catalog._sync_ordered_playlist(source, reordered, set(paths))
-    second = sequence_api.get_next_in_sequence(config, youtube_catalog.ORDERED_PLAYLIST_SEQUENCE, ORDER_TAG)
-    third = sequence_api.get_next_in_sequence(config, youtube_catalog.ORDERED_PLAYLIST_SEQUENCE, ORDER_TAG)
-    wrapped = sequence_api.get_next_in_sequence(config, youtube_catalog.ORDERED_PLAYLIST_SEQUENCE, ORDER_TAG)
+    second = sequence_api.get_next_in_sequence(config, youtube_catalog.get_ordered_sequence_name(ORDER_TAG), ORDER_TAG)
+    third = sequence_api.get_next_in_sequence(config, youtube_catalog.get_ordered_sequence_name(ORDER_TAG), ORDER_TAG)
+    wrapped = sequence_api.get_next_in_sequence(config, youtube_catalog.get_ordered_sequence_name(ORDER_TAG), ORDER_TAG)
 
     assert second.fpath == paths[1]
     assert third.fpath == reordered[0]
@@ -130,7 +130,7 @@ def test_ordered_playlist_includes_videos_cataloged_under_channel_tag(monkeypatc
         (path_c, ORDER_TAG)
     ]
 
-    seq = saved_sequences.get_sequence('Sequence Test', youtube_catalog.ORDERED_PLAYLIST_SEQUENCE, ORDER_TAG)
+    seq = saved_sequences.get_sequence('Sequence Test', youtube_catalog.get_ordered_sequence_name(ORDER_TAG), ORDER_TAG)
     assert [entry.fpath for entry in seq.episodes] == [path_b, path_a, path_c]
 
 
@@ -217,7 +217,7 @@ def test_dry_run_does_not_write_sequence(monkeypatch, saved_sequences):
                         lambda *args: pytest.fail('Dry run must not save catalog entries'))
 
     assert youtube_catalog.YouTubeCatalog(config, dry=True).refresh() == 1
-    assert saved_sequences.get_sequence('Sequence Test', youtube_catalog.ORDERED_PLAYLIST_SEQUENCE,
+    assert saved_sequences.get_sequence('Sequence Test', youtube_catalog.get_ordered_sequence_name(ORDER_TAG),
                                          ORDER_TAG) is None
 
 
@@ -230,9 +230,35 @@ def test_empty_ordered_playlist_removes_stale_sequence(saved_sequences):
     source = config['youtube_playlists'][0]
     paths = [get_url('aaaaaaaaaaa')]
     catalog._sync_ordered_playlist(source, paths, set(paths))
-    assert saved_sequences.get_sequence('Sequence Test', youtube_catalog.ORDERED_PLAYLIST_SEQUENCE, ORDER_TAG)
+    assert saved_sequences.get_sequence('Sequence Test', youtube_catalog.get_ordered_sequence_name(ORDER_TAG), ORDER_TAG)
 
     catalog._sync_ordered_playlist(source, [], set(paths))
 
-    assert saved_sequences.get_sequence('Sequence Test', youtube_catalog.ORDERED_PLAYLIST_SEQUENCE,
+    assert saved_sequences.get_sequence('Sequence Test', youtube_catalog.get_ordered_sequence_name(ORDER_TAG),
                                          ORDER_TAG) is None
+
+
+def test_nested_ordered_tags_use_independent_sequences(saved_sequences):
+    """
+    Keep parent and child tag sequences separate rather than rotating as a show group
+    """
+    config = get_config()
+    config['youtube_channels'] = []
+    config['youtube_playlists'] = [
+        {'url': PLAYLIST_URL, 'tag': 'curated', 'play_in_order': True},
+        {'url': PLAYLIST_URL, 'tag': 'curated/series', 'play_in_order': True}
+    ]
+    catalog = youtube_catalog.YouTubeCatalog(config)
+    parent_path = get_url('aaaaaaaaaaa')
+    child_path = get_url('bbbbbbbbbbb')
+
+    catalog._sync_ordered_playlist(config['youtube_playlists'][0], [parent_path], {parent_path, child_path})
+    catalog._sync_ordered_playlist(config['youtube_playlists'][1], [child_path], {parent_path, child_path})
+
+    parent = sequence_api.get_next_in_sequence(config, youtube_catalog.get_ordered_sequence_name('curated'),
+                                               'curated')
+    child = sequence_api.get_next_in_sequence(config, youtube_catalog.get_ordered_sequence_name('curated/series'),
+                                              'curated/series')
+
+    assert parent.fpath == parent_path
+    assert child.fpath == child_path
