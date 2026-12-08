@@ -552,6 +552,11 @@
                     "type": "string",
                     "minLength": 1,
                     "description": "Tag used by the existing hourly schedule rules"
+                },
+                "play_in_order": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "For YouTube playlists, play each eligible item in playlist order whenever this tag is selected. Requires a tag unique to this ordered playlist."
                 }
             },
             "additionalProperties": false
