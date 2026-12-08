@@ -80,8 +80,9 @@ class NamedSequence(object):
             entry = SequenceEntry(file)
             self.episodes.append(entry)
 
-        # explicitely sort them by file path for alpha-numeric ordering:
-        self.episodes = sorted(self.episodes, key=lambda entry: entry.fpath)
+        # Use the playlist's own item order for scheduled YouTube playlist sequences
+        if self.sequence_name != 'youtube_playlist':
+            self.episodes = sorted(self.episodes, key=lambda entry: entry.fpath)
 
         # Clamp to the episode count - end_perc > 1 (misconfiguration) must not
         # push end_index past the last episode, or the completion check in
