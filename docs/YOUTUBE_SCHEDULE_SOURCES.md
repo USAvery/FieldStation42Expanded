@@ -46,12 +46,62 @@ controls how the existing hourly scheduler finds them.
   arrays, or its videos will not be selected.
 - `random_tags: true` chooses uniformly among configured tags on each selection.
   Within a tag, the scheduler selects among eligible videos with the lowest recorded
-  play count. It does not follow playlist order.
+  play count unless the playlist explicitly enables \`play_in_order\`.
 
 The same video may appear in multiple sources. FS42 stores it once per station, keeping
 its existing catalog ID and tag. Channel sources are processed before playlist sources;
 among playlists the first source wins for newly discovered duplicates. This protects
 existing scheduled programming. A duplicate video does not acquire multiple tags.
+
+### Ordered playlists
+
+A playlist can opt into `"play_in_order": true`. That source uses FS42's existing
+persistent sequence engine. When its tag is selected, the next eligible playlist
+video is scheduled in the same order as the public playlist. The position is saved
+between schedule builds and restarts, and wraps back to the first item at the end.
+
+```json
+{
+    "youtube_playlists": [
+        {
+            "url": "https://www.youtube.com/playlist?list=YOUR_PLAYLIST_ID",
+            "tag": "ordered_speedrun_series",
+            "play_in_order": true
+        }
+    ]
+}
+```
+
+**Use a unique tag for each ordered playlist.** An ordered playlist tag must not
+also be assigned to a channel or another playlist. The sequence can still contain
+videos already cataloged through another source; FS42 looks these up by their
+existing video URLs without duplicating catalog records.
+
+Add `"ordered_speedrun_series"` to the desired hourly `tags` arrays. For example:
+
+```json
+{
+    "tags": ["summoning_salt", "abyssoft", "ordered_speedrun_series"],
+    "random_tags": true
+}
+```
+
+FS42 still chooses *which tag* to schedule according to the normal hourly rules.
+Every time it chooses `ordered_speedrun_series`, it advances **one item** in that
+playlist's order. Other channels can air between playlist episodes. This mode
+preserves episode order across selections; it does not force episodes to air
+back-to-back. Configure an uninterrupted block of hourly slots using only the
+ordered tag if you want consecutive programming.
+
+Ordered playlists use the same content eligibility filters and metadata-only
+import as normal playlists. A change in playlist membership or order is
+synchronized on the next catalog refresh. FS42 attempts to preserve the
+next-to-play video when items are inserted, removed, or reordered. Scheduled
+airtimes and already-generated program blocks remain unchanged.
+
+Playlist order is derived from YouTube's returned item order, not from the
+video upload date, filename, or title. Regular playlists continue selecting
+randomly among least-used videos when `play_in_order` is omitted or false.
 
 ### Filtering and limits
 
