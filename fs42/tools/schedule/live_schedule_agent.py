@@ -29,7 +29,7 @@ def _worker_build_schedules(lock, stations_to_build, amount_to_add):
         name = station_conf['network_name']
         try:
             _l.info('Building {0} of schedule for {1}'.format(amount_to_add, name))
-            if station_conf.get('youtube_channels'):
+            if station_conf.get('youtube_channels') or station_conf.get('youtube_playlists'):
                 from fs42.tools.catalog.youtube_catalog import YouTubeCatalog
                 YouTubeCatalog(station_conf).refresh()
             with lock:
